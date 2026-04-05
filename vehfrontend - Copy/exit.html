@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Vehicle Exit</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      background: linear-gradient(135deg, #ff9a9e, #fad0c4);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .box {
+      background: white;
+      padding: 30px;
+      width: 320px;
+      border-radius: 15px;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+      text-align: center;
+    }
+
+    h2 {
+      margin-bottom: 20px;
+    }
+
+    input {
+      width: 90%;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      width: 95%;
+      padding: 10px;
+      background: #d63031;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #b71c1c;
+    }
+
+    #result {
+      margin-top: 15px;
+      font-weight: bold;
+    }
+
+    img {
+      margin-top: 10px;
+      width: 150px;
+      height: 150px;
+    }
+
+    .back {
+      margin-top: 10px;
+      display: block;
+      color: blue;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="box">
+    <h2>🚪 Vehicle Exit</h2>
+
+    <input type="text" id="num" placeholder="Enter Vehicle Number">
+
+    <button onclick="exitVehicle()">Exit Vehicle</button>
+
+    <p id="result"></p>
+
+    <img id="qr" style="display:none;">
+
+    <span class="back" onclick="goBack()">⬅ Back to Dashboard</span>
+  </div>
+
+  <script>
+    async function exitVehicle() {
+      const num = document.getElementById("num").value;
+
+      // 🔹 Dummy (for now)
+      document.getElementById("result").innerText = "Fee: ₹100";
+
+      // Fake QR (for now)
+      document.getElementById("qr").src =
+        "https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=Pay100";
+      document.getElementById("qr").style.display = "block";
+
+
+      // 🔗 Later connect backend:
+      /*
+      const res = await fetch(`http://localhost:5000/api/exit/${num}`, {
+        method: "PUT"
+      });
+
+      const data = await res.json();
+
+      document.getElementById("result").innerText =
+        "Fee: ₹" + data.vehicle.fee;
+
+      document.getElementById("qr").src = data.vehicle.paymentQR;
+      document.getElementById("qr").style.display = "block";
+      */
+    }
+
+    function goBack() {
+      window.location.href = "dashboard.html";
+    }
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Dashboard</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+    }
+
+    /* Top Bar */
+    .navbar {
+      background: #4facfe;
+      color: white;
+      padding: 15px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .navbar h2 {
+      margin: 0;
+    }
+
+    .logout {
+      cursor: pointer;
+      background: white;
+      color: #4facfe;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-weight: bold;
+    }
+
+    /* Welcome */
+    .welcome {
+      text-align: center;
+      margin: 20px;
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    /* Cards */
+    .cards {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      width: 200px;
+      padding: 20px;
+      border-radius: 10px;
+      color: white;
+      text-align: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      transition: transform 0.2s;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+    }
+
+    .total { background: #6c5ce7; }
+    .free { background: #00b894; }
+    .occupied { background: #d63031; }
+
+    /* Buttons */
+    .actions {
+      margin-top: 30px;
+      text-align: center;
+    }
+
+    .actions button {
+      padding: 12px 25px;
+      margin: 10px;
+      border: none;
+      border-radius: 8px;
+      background: #4facfe;
+      color: white;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: bold;
+      transition: background 0.3s;
+    }
+
+    .actions button:hover {
+      background: #007bff;
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <!-- Navbar -->
+  <div class="navbar">
+    <h2>🚗 Smart Parking</h2>
+    <div class="logout" onclick="logout()">Logout</div>
+  </div>
+
+  <!-- Welcome -->
+  <div class="welcome">
+    Welcome, <span id="user"></span> 👋
+  </div>
+
+  <!-- Cards -->
+  <div class="cards">
+    <div class="card total">
+      <h3>Total Slots</h3>
+      <p id="total">50</p>
+    </div>
+
+    <div class="card free">
+      <h3>Free Slots</h3>
+      <p id="free">--</p>
+    </div>
+
+    <div class="card occupied">
+      <h3>Occupied</h3>
+      <p id="occupied">--</p>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button onclick="goEntry()">➕ Vehicle Entry</button>
+    <button onclick="goExit()">🚪 Vehicle Exit</button>
+    <button onclick="viewList()">📋 View Vehicles</button>
+  </div>
+
+  <script>
+    const API_URL = "http://localhost:5000/api"; // backend URL
+
+    // Show username
+    document.getElementById("user").innerText = localStorage.getItem("user") || "Guest";
+
+    function logout() {
+      localStorage.clear();
+      window.location.href = "login.html";
+    }
+
+    function goEntry() { window.location.href = "entry.html"; }
+    function goExit() { window.location.href = "exit.html"; }
+    function viewList() { window.location.href = "list.html"; }
+
+    // ✅ LOAD SLOT DATA
+    async function loadSlots() {
+      try {
+        const res = await fetch(`${API_URL}/slots/status`);
+        const data = await res.json();
+        document.getElementById("total").innerText = data.totalSlots;
+        document.getElementById("free").innerText = data.freeSlots;
+        document.getElementById("occupied").innerText = data.occupiedSlots;
+      } catch (err) {
+        console.error("Error fetching slot data:", err);
+      }
+    }
+
+    // 🔥 Auto-refresh every 3 seconds
+    setInterval(loadSlots, 3000);
+    loadSlots(); // load immediately on page open
+  </script>
+
+</body>
+</html>

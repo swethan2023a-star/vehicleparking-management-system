@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartPark | Admin Registration</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="garage-bg auth-page">
+    <div class="garage-lights" aria-hidden="true"></div>
+
+    <div class="auth-layout">
+        <figure class="auth-photo">
+            <img src="https://images.unsplash.com/photo-1506521781263-d8422e82f27a?auto=format&fit=crop&w=1200&q=80" alt="Modern indoor parking garage">
+            <figcaption>Real-time Smart Parking Monitoring</figcaption>
+        </figure>
+
+        <div class="card auth-card">
+            <p class="eyebrow">SmartPark Admin</p>
+            <h2>Register</h2>
+            <p class="auth-subtitle">Create an admin account to manage smart parking operations</p>
+
+            <input type="text" id="regUser" placeholder="Choose Username">
+            <input type="password" id="regPass" placeholder="Create Password">
+            <input type="tel" id="regPhone" placeholder="Phone Number with country code (e.g. +9198...)">
+
+            <button onclick="registerAdmin()">Create Account</button>
+
+            <div id="msg" class="form-msg"></div>
+
+            <a href="login.html" class="footer-link">Already have an account? Login here</a>
+        </div>
+    </div>
+
+    <script>
+        async function registerAdmin() {
+            const username = document.getElementById('regUser').value;
+            const password = document.getElementById('regPass').value;
+            const phoneNumber = document.getElementById('regPhone').value.trim();
+            const msg = document.getElementById('msg');
+
+            if (!username || !password || !phoneNumber) {
+                msg.innerHTML = "<span style='color:#c73434;'>Please enter all fields.</span>";
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:5000/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password, phoneNumber })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    msg.innerHTML = "<span style='color:#137f4d;'>Success. Redirecting to login...</span>";
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 1800);
+                } else {
+                    msg.innerHTML = `<span style='color:#c73434;'>${data.message}</span>`;
+                }
+            } catch (err) {
+                msg.innerHTML = "<span style='color:#c73434;'>Server error. Check backend terminal.</span>";
+            }
+        }
+    </script>
+</body>
+</html>

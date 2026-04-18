@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartPark | Pre-book</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; display: flex; justify-content: center; padding: 20px; }
+        .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; }
+        h2 { color: #2c3e50; margin-top: 0; }
+        label { display: block; text-align: left; font-size: 0.9rem; font-weight: bold; color: #555; margin-top: 10px; }
+        input, select { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: #2ecc71; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 1rem; transition: 0.3s; margin-top: 15px; }
+        button:hover { background: #27ae60; transform: translateY(-2px); }
+        .price { color: #27ae60; font-weight: bold; margin: 15px 0; font-size: 1.1rem; border: 1px dashed #2ecc71; padding: 10px; border-radius: 5px; }
+        #status { margin-top: 15px; font-weight: bold; color: #34495e; }
+
+        .service-locations { background: #ebf5fb; padding: 15px; border-radius: 10px; margin-bottom: 20px; border: 1px solid #d6eaf8; }
+        .service-locations h3 { font-size: 1rem; color: #2980b9; margin-bottom: 8px; }
+        .service-locations ul { text-align: left; padding-left: 20px; margin: 0; font-size: 0.85rem; color: #34495e; }
+
+        .time-row { display: flex; gap: 10px; }
+        .time-row input, .time-row select { margin: 8px 0; }
+
+        #payment-receipt { display:none; margin-top: 20px; padding: 20px; border: 2px solid #2ecc71; border-radius: 10px; background: #f9fffb; }
+        .booking-id-box {
+            background: #2c3e50;
+            color: #fff;
+            font-size: 1.5rem;
+            letter-spacing: 3px;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-family: 'Courier New', Courier, monospace;
+            border: 2px dashed #ecf0f1;
+        }
+    </style>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="garage-bg prebooking-page">
+    <div class="prebooking-photo-layer" aria-hidden="true"></div>
+    <div class="card prebooking-card">
+        <div id="booking-form">
+            <div class="service-locations">
+                <h3>Our Parking Network</h3>
+                <ul>
+                    <li><b>Vellore:</b> Main Campus</li>
+                    <li><b>Bangalore:</b> MG Road</li>
+                    <li><b>Chennai:</b> OMR Hub</li>
+                </ul>
+            </div>
+
+            <h2>Pre-book Parking</h2>
+
+            <input type="text" id="vNum" placeholder="Vehicle Number (e.g. TN01AB1234)">
+            <input type="text" id="oName" placeholder="Owner Name">
+            <input type="tel" id="pNum" placeholder="Mobile Number (for SMS)">
+
+            <label>Select Service Location:</label>
+            <select id="loc">
+                <option value="Bangalore - MG Road">Bangalore - MG Road</option>
+                <option value="Chennai - OMR">Chennai - OMR</option>
+                <option value="Vellore">Vellore (Campus)</option>
+            </select>
+
+            <label>Entry Date & Time:</label>
+            <div class="time-row">
+                <input type="date" id="entryDate" onchange="calcPrice()">
+                <select id="entryTimeSlot" onchange="calcPrice()"></select>
+            </div>
+
+            <label>Exit Date & Time:</label>
+            <div class="time-row">
+                <input type="date" id="exitDate" onchange="calcPrice()">
+                <select id="exitTimeSlot" onchange="calcPrice()"></select>
+            </div>
+
+            <div class="price" id="total">Estimated Price: Rs 0</div>
+
+            <button id="payBtn" onclick="submitBooking()">Pay & Book Now</button>
+        </div>
+
+        <p id="status"></p>
+
+        <div id="payment-receipt">
+            <h3 style="color: #2ecc71;">Booking Confirmed!</h3>
+            <p style="font-size: 0.9rem;">Present this ID at the gate or enter it at the kiosk:</p>
+
+            <div class="booking-id-box" id="display-id">-------</div>
+
+            <p id="slot-details" style="font-weight: bold; margin-top: 10px; color: #2c3e50;"></p>
+            <p style="font-size: 0.8rem; color: #7f8c8d;">A confirmation SMS has been sent.</p>
+
+            <button onclick="window.print()" style="background: #3498db; margin-top: 10px;">Print Ticket</button>
+        </div>
+
+        <br>
+        <a href="index.html" style="text-decoration:none; color:#95a5a6; font-size:0.8rem;">Back to Home Hub</a>
+    </div>
+
+    <script>
+        function to24Hour(time12) {
+            const [time, meridian] = time12.split(' ');
+            let [hours, minutes] = time.split(':').map(Number);
+            if (meridian === 'PM' && hours !== 12) hours += 12;
+            if (meridian === 'AM' && hours === 12) hours = 0;
+            return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+        }
+
+        function buildDateTime(dateValue, timeSlotValue) {
+            if (!dateValue || !timeSlotValue) return null;
+            const hhmm = to24Hour(timeSlotValue);
+            return `${dateValue}T${hhmm}:00`;
+        }
+
+        function fillTimeSlots(selectId) {
+            const select = document.getElementById(selectId);
+            select.innerHTML = '<option value="">Select Time (AM/PM)</option>';
+
+            for (let hour = 1; hour <= 12; hour++) {
+                const hourText = String(hour).padStart(2, '0');
+                select.innerHTML += `<option value="${hourText}:00 AM">${hourText}:00 AM</option>`;
+            }
+            for (let hour = 1; hour <= 12; hour++) {
+                const hourText = String(hour).padStart(2, '0');
+                select.innerHTML += `<option value="${hourText}:00 PM">${hourText}:00 PM</option>`;
+            }
+        }
+
+        function calcPrice() {
+            const entryTime = buildDateTime(
+                document.getElementById('entryDate').value,
+                document.getElementById('entryTimeSlot').value
+            );
+            const exitTime = buildDateTime(
+                document.getElementById('exitDate').value,
+                document.getElementById('exitTimeSlot').value
+            );
+
+            const e = entryTime ? new Date(entryTime) : null;
+            const x = exitTime ? new Date(exitTime) : null;
+
+            if (e && x && x > e) {
+                const hrs = Math.ceil((x - e) / (1000 * 60 * 60));
+                document.getElementById('total').innerText = `Estimated Price: Rs ${hrs * 50}`;
+            } else {
+                document.getElementById('total').innerText = 'Estimated Price: Rs 0';
+            }
+        }
+
+        async function submitBooking() {
+            const statusBox = document.getElementById('status');
+            statusBox.innerText = 'Processing Payment...';
+
+            const data = {
+                vehicleNumber: document.getElementById('vNum').value,
+                ownerName: document.getElementById('oName').value,
+                phoneNumber: document.getElementById('pNum').value,
+                location: document.getElementById('loc').value,
+                entryTime: buildDateTime(
+                    document.getElementById('entryDate').value,
+                    document.getElementById('entryTimeSlot').value
+                ),
+                exitTime: buildDateTime(
+                    document.getElementById('exitDate').value,
+                    document.getElementById('exitTimeSlot').value
+                )
+            };
+
+            if (!data.vehicleNumber || !data.ownerName || !data.phoneNumber || !data.entryTime || !data.exitTime) {
+                statusBox.innerHTML = "<span style='color:red;'>Please fill all required fields!</span>";
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:5000/api/prebook', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const resData = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('booking-form').style.display = 'none';
+                    statusBox.style.display = 'none';
+
+                    document.getElementById('payment-receipt').style.display = 'block';
+                    document.getElementById('display-id').innerText = resData.bookingID;
+                    document.getElementById('slot-details').innerText = 'Assigned Slot: ' + resData.slot;
+                } else {
+                    statusBox.innerHTML = `<span style='color:red;'>${resData.message}</span>`;
+                }
+            } catch (err) {
+                statusBox.innerHTML = "<span style='color:red;'>Server Error. Is the backend running?</span>";
+            }
+        }
+
+        fillTimeSlots('entryTimeSlot');
+        fillTimeSlots('exitTimeSlot');
+    </script>
+</body>
+</html>
+
+
+
+
+
+

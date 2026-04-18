@@ -1,123 +1,214 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Vehicle Exit</title>
-
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial;
-      background: linear-gradient(135deg, #ff9a9e, #fad0c4);
-      height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .box {
-      background: white;
-      padding: 30px;
-      width: 320px;
-      border-radius: 15px;
-      box-shadow: 0 6px 15px rgba(0,0,0,0.2);
-      text-align: center;
-    }
-
-    h2 {
-      margin-bottom: 20px;
-    }
-
-    input {
-      width: 90%;
-      padding: 10px;
-      margin: 10px 0;
-      border-radius: 8px;
-      border: 1px solid #ccc;
-    }
-
-    button {
-      width: 95%;
-      padding: 10px;
-      background: #d63031;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-
-    button:hover {
-      background: #b71c1c;
-    }
-
-    #result {
-      margin-top: 15px;
-      font-weight: bold;
-    }
-
-    img {
-      margin-top: 10px;
-      width: 150px;
-      height: 150px;
-    }
-
-    .back {
-      margin-top: 10px;
-      display: block;
-      color: blue;
-      cursor: pointer;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vehicle Exit and Payment</title>
+    <link rel="stylesheet" href="styles.css">
 </head>
+<body class="garage-bg operational-page">
+    <div class="garage-lights" aria-hidden="true"></div>
 
-<body>
+    <div class="ops-layout">
+        <figure class="ops-photo">
+            <img src="https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1400&q=80" alt="Car leaving parking area">
+            <figcaption>Exit and Payment Verification</figcaption>
+        </figure>
 
-  <div class="box">
-    <h2>🚪 Vehicle Exit</h2>
+        <div class="exit-container ops-card">
+            <h2>Parking Exit</h2>
+            <p class="ops-subtitle">Enter vehicle number to calculate fee and complete payment</p>
 
-    <input type="text" id="num" placeholder="Enter Vehicle Number">
+            <div class="input-group">
+                <input type="text" id="exitNum" placeholder="e.g. TN09AB1234">
+            </div>
 
-    <button onclick="exitVehicle()">Exit Vehicle</button>
+            <button class="ops-action-btn" onclick="handleExit()">Calculate Fee</button>
 
-    <p id="result"></p>
+            <p id="error-msg" class="ops-error"></p>
+            <p id="status-msg" class="ops-status"></p>
 
-    <img id="qr" style="display:none;">
+            <div id="payment-section" class="payment-panel">
+                <div class="duration-text" id="duration"></div>
+                <div class="fee-text" id="total-fee"></div>
 
-    <span class="back" onclick="goBack()">⬅ Back to Dashboard</span>
-  </div>
+                <label class="label" for="paymentMethod">Choose Payment Mode</label>
+                <select id="paymentMethod" onchange="togglePaymentInputs()">
+                    <option value="UPI">UPI</option>
+                    <option value="CARD">Card</option>
+                    <option value="CASH">Cash</option>
+                </select>
 
-  <script>
-    async function exitVehicle() {
-      const num = document.getElementById("num").value;
+                <div id="upiBlock">
+                    <p class="mini-note">Scan to pay via UPI</p>
+                    <img id="payment-qr" src="" alt="Payment QR Code">
+                    <p id="upi-text" class="qr-caption"></p>
+                </div>
 
-      // 🔹 Dummy (for now)
-      document.getElementById("result").innerText = "Fee: ₹100";
+                <div id="cardBlock" style="display:none;">
+                    <label class="label" for="cardRef">Card Ref / Last 4 Digits</label>
+                    <input type="text" id="cardRef" placeholder="e.g. XXXX1234 or txn id">
+                </div>
 
-      // Fake QR (for now)
-      document.getElementById("qr").src =
-        "https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=Pay100";
-      document.getElementById("qr").style.display = "block";
+                <div id="cashBlock" style="display:none;">
+                    <label class="label" for="cashRef">Cash Collected By (optional)</label>
+                    <input type="text" id="cashRef" placeholder="e.g. Operator name">
+                </div>
 
+                <div class="actions">
+                    <button onclick="confirmPayment()">Confirm Payment</button>
+                    <button onclick="checkStatus()">Check Payment Status</button>
+                    <button onclick="downloadReceipt()">Download Receipt</button>
+                </div>
 
-      // 🔗 Later connect backend:
-      /*
-      const res = await fetch(`http://localhost:5000/api/exit/${num}`, {
-        method: "PUT"
-      });
+                <div id="receipt-box" class="receipt-box"></div>
+            </div>
 
-      const data = await res.json();
+            <a href="index.html" class="footer-link">Back to Hub</a>
+        </div>
+    </div>
 
-      document.getElementById("result").innerText =
-        "Fee: ₹" + data.vehicle.fee;
+    <script>
+        let currentSessionId = null;
+        let currentReceiptUrl = null;
 
-      document.getElementById("qr").src = data.vehicle.paymentQR;
-      document.getElementById("qr").style.display = "block";
-      */
-    }
+        function togglePaymentInputs() {
+            const method = document.getElementById('paymentMethod').value;
+            document.getElementById('upiBlock').style.display = method === 'UPI' ? 'block' : 'none';
+            document.getElementById('cardBlock').style.display = method === 'CARD' ? 'block' : 'none';
+            document.getElementById('cashBlock').style.display = method === 'CASH' ? 'block' : 'none';
+        }
 
-    function goBack() {
-      window.location.href = "dashboard.html";
-    }
-  </script>
+        function setQrWithFallback(qrDataUrl, qrUrl, upiString) {
+            const img = document.getElementById('payment-qr');
+            const primary = qrDataUrl || qrUrl || `https://quickchart.io/qr?size=220&text=${encodeURIComponent(upiString || '')}`;
+            const fallback = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiString || '')}`;
+            img.onerror = () => { img.onerror = null; img.src = fallback; };
+            img.src = primary;
+        }
+
+        async function handleExit() {
+            const vehicleNumber = document.getElementById('exitNum').value.trim();
+            const errorElement = document.getElementById('error-msg');
+            const statusElement = document.getElementById('status-msg');
+            const paymentSection = document.getElementById('payment-section');
+
+            errorElement.innerText = '';
+            statusElement.innerText = '';
+
+            if (!vehicleNumber) {
+                errorElement.innerText = 'Please enter a vehicle number.';
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:5000/api/exit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ vehicleNumber })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    currentSessionId = data.exitSessionId;
+                    currentReceiptUrl = null;
+
+                    paymentSection.style.display = 'block';
+                    document.getElementById('total-fee').innerText = `Amount to Pay: Rs ${data.fee}`;
+                    document.getElementById('duration').innerText = `Total Duration: ${data.duration} Hour(s)`;
+                    document.getElementById('upi-text').innerText = data.upiString || '';
+                    setQrWithFallback(data.qrDataUrl, data.qrUrl, data.upiString);
+                    togglePaymentInputs();
+                    statusElement.innerText = data.message || 'Fee calculated.';
+                    document.getElementById('receipt-box').style.display = 'none';
+                } else {
+                    paymentSection.style.display = 'none';
+                    errorElement.innerText = data.message || 'Vehicle not found.';
+                }
+            } catch (error) {
+                errorElement.innerText = 'Server connection failed.';
+            }
+        }
+
+        async function confirmPayment() {
+            const errorElement = document.getElementById('error-msg');
+            const statusElement = document.getElementById('status-msg');
+            const receiptBox = document.getElementById('receipt-box');
+            errorElement.innerText = '';
+            statusElement.innerText = '';
+
+            if (!currentSessionId) {
+                errorElement.innerText = 'Please calculate fee first.';
+                return;
+            }
+
+            const method = document.getElementById('paymentMethod').value;
+            let paymentRef = '';
+            if (method === 'CARD') paymentRef = document.getElementById('cardRef').value.trim();
+            if (method === 'CASH') paymentRef = document.getElementById('cashRef').value.trim();
+
+            try {
+                const response = await fetch('http://localhost:5000/api/payment/confirm', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ exitSessionId: currentSessionId, method, paymentRef })
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    errorElement.innerText = data.message || 'Payment failed.';
+                    return;
+                }
+
+                currentReceiptUrl = data.receiptDownloadUrl;
+                statusElement.innerText = `${data.message}\nMethod: ${data.receipt.paymentMethod} | Status: ${data.paymentStatus}`;
+                receiptBox.style.display = 'block';
+                receiptBox.innerHTML = `
+                    <strong>Receipt Generated</strong><br>
+                    Receipt No: ${data.receipt.receiptNo || '-'}<br>
+                    Vehicle: ${data.receipt.vehicleNumber}<br>
+                    Amount: Rs ${data.receipt.feeCharged}<br>
+                    Paid At: ${data.receipt.paidAt ? new Date(data.receipt.paidAt).toLocaleString() : '-'}
+                `;
+            } catch (err) {
+                errorElement.innerText = 'Unable to confirm payment.';
+            }
+        }
+
+        async function checkStatus() {
+            const errorElement = document.getElementById('error-msg');
+            const statusElement = document.getElementById('status-msg');
+            errorElement.innerText = '';
+            if (!currentSessionId) {
+                errorElement.innerText = 'No active payment session.';
+                return;
+            }
+            try {
+                const response = await fetch(`http://localhost:5000/api/payment/status/${encodeURIComponent(currentSessionId)}`);
+                const data = await response.json();
+                if (!response.ok) {
+                    errorElement.innerText = data.message || 'Status unavailable.';
+                    return;
+                }
+                statusElement.innerText = `Status: ${data.paymentStatus} | Method: ${data.paymentMethod || '-'} | Amount: Rs ${data.amount}`;
+            } catch (err) {
+                errorElement.innerText = 'Unable to fetch status.';
+            }
+        }
+
+        function downloadReceipt() {
+            const errorElement = document.getElementById('error-msg');
+            errorElement.innerText = '';
+            if (!currentReceiptUrl && currentSessionId) {
+                currentReceiptUrl = `http://localhost:5000/api/payment/receipt/${encodeURIComponent(currentSessionId)}/download`;
+            }
+            if (!currentReceiptUrl) {
+                errorElement.innerText = 'Receipt not available yet. Confirm payment first.';
+                return;
+            }
+            window.open(currentReceiptUrl, '_blank');
+        }
+    </script>
 
 </body>
 </html>

@@ -1,167 +1,116 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Dashboard</title>
-
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f4f6f9;
-    }
-
-    /* Top Bar */
-    .navbar {
-      background: #4facfe;
-      color: white;
-      padding: 15px;
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .navbar h2 {
-      margin: 0;
-    }
-
-    .logout {
-      cursor: pointer;
-      background: white;
-      color: #4facfe;
-      padding: 5px 10px;
-      border-radius: 5px;
-      font-weight: bold;
-    }
-
-    /* Welcome */
-    .welcome {
-      text-align: center;
-      margin: 20px;
-      font-size: 20px;
-      font-weight: bold;
-    }
-
-    /* Cards */
-    .cards {
-      display: flex;
-      justify-content: center;
-      gap: 20px;
-      flex-wrap: wrap;
-    }
-
-    .card {
-      width: 200px;
-      padding: 20px;
-      border-radius: 10px;
-      color: white;
-      text-align: center;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-      transition: transform 0.2s;
-    }
-
-    .card:hover {
-      transform: translateY(-5px);
-    }
-
-    .total { background: #6c5ce7; }
-    .free { background: #00b894; }
-    .occupied { background: #d63031; }
-
-    /* Buttons */
-    .actions {
-      margin-top: 30px;
-      text-align: center;
-    }
-
-    .actions button {
-      padding: 12px 25px;
-      margin: 10px;
-      border: none;
-      border-radius: 8px;
-      background: #4facfe;
-      color: white;
-      cursor: pointer;
-      font-size: 16px;
-      font-weight: bold;
-      transition: background 0.3s;
-    }
-
-    .actions button:hover {
-      background: #007bff;
-    }
-
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartPark | Live Monitor</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
+<body class="garage-bg dashboard-page">
+  <div class="garage-lights" aria-hidden="true"></div>
 
-<body>
-
-  <!-- Navbar -->
   <div class="navbar">
-    <h2>🚗 Smart Parking</h2>
-    <div class="logout" onclick="logout()">Logout</div>
+    <a href="index.html" class="nav-btn">Home Hub</a>
+    <a href="prebooking.html" class="nav-btn prebook-btn">Pre-book Slot</a>
   </div>
 
-  <!-- Welcome -->
-  <div class="welcome">
-    Welcome, <span id="user"></span> 👋
-  </div>
-
-  <!-- Cards -->
-  <div class="cards">
-    <div class="card total">
-      <h3>Total Slots</h3>
-      <p id="total">50</p>
+  <div class="page-shell">
+    <div class="report-hero dashboard-hero">
+      <img src="https://images.unsplash.com/photo-1489824904134-891ab64532f1?auto=format&fit=crop&w=1400&q=80" alt="Wide parking lot view for dashboard monitoring">
+      <div class="report-hero-text">
+        <h2>Live Parking Monitor</h2>
+        <p>Professional slot-level overview for each location</p>
+      </div>
     </div>
 
-    <div class="card free">
-      <h3>Free Slots</h3>
-      <p id="free">--</p>
+    <div class="status-indicator">
+      <div class="pulse"></div>
+      <span id="syncText">SYNCING DATA...</span>
     </div>
 
-    <div class="card occupied">
-      <h3>Occupied</h3>
-      <p id="occupied">--</p>
+    <div class="toolbar dashboard-toolbar">
+      <label for="locationFilter" style="font-weight:700;">Select Location:</label>
+      <select id="locationFilter" onchange="fetchStats()">
+        <option value="Bangalore - MG Road">Bangalore - MG Road</option>
+        <option value="Chennai - OMR">Chennai - OMR</option>
+        <option value="Vellore">Vellore</option>
+        <option value="Kuppam - Main Gate">Kuppam - Main Gate</option>
+      </select>
     </div>
-  </div>
 
-  <!-- Actions -->
-  <div class="actions">
-    <button onclick="goEntry()">➕ Vehicle Entry</button>
-    <button onclick="goExit()">🚪 Vehicle Exit</button>
-    <button onclick="viewList()">📋 View Vehicles</button>
+    <div class="stats-container">
+      <div class="card available-card metric-card">
+        <h3>Available</h3>
+        <div class="number" id="availableSlots">--</div>
+      </div>
+
+      <div class="card occupied-card metric-card">
+        <h3>Occupied</h3>
+        <div class="number" id="occupiedSlots">--</div>
+      </div>
+
+      <div class="card prebooked-card metric-card">
+        <h3>Pre-booked</h3>
+        <div class="number" id="prebookedSlots">--</div>
+      </div>
+    </div>
+
+    <div class="panel slot-board">
+      <h3 style="margin-bottom:10px;">Parking Slot Board (50 Slots)</h3>
+      <div class="slot-legend">
+        <span><span class="legend-dot legend-free"></span>Available</span>
+        <span><span class="legend-dot legend-busy"></span>Occupied</span>
+        <span><span class="legend-dot legend-reserved"></span>Pre-booked</span>
+      </div>
+      <div id="slotGrid" class="slot-grid"></div>
+    </div>
   </div>
 
   <script>
-    const API_URL = "http://localhost:5000/api"; // backend URL
+    function renderSlotBoard(occupied, prebooked, total) {
+      const grid = document.getElementById('slotGrid');
+      grid.innerHTML = '';
 
-    // Show username
-    document.getElementById("user").innerText = localStorage.getItem("user") || "Guest";
+      const occupiedCount = Math.max(0, Math.min(total, Number(occupied) || 0));
+      const reservedCount = Math.max(0, Math.min(total - occupiedCount, Number(prebooked) || 0));
+      const freeCount = Math.max(0, total - occupiedCount - reservedCount);
 
-    function logout() {
-      localStorage.clear();
-      window.location.href = "login.html";
+      const statuses = [
+        ...Array(occupiedCount).fill('busy'),
+        ...Array(reservedCount).fill('reserved'),
+        ...Array(freeCount).fill('free')
+      ];
+
+      statuses.forEach((status, index) => {
+        const cell = document.createElement('div');
+        cell.className = `slot-cell ${status}`;
+        cell.innerHTML = `S-${String(index + 1).padStart(2, '0')}<small>${status.toUpperCase()}</small>`;
+        grid.appendChild(cell);
+      });
     }
 
-    function goEntry() { window.location.href = "entry.html"; }
-    function goExit() { window.location.href = "exit.html"; }
-    function viewList() { window.location.href = "list.html"; }
+    async function fetchStats() {
+      const location = document.getElementById('locationFilter').value;
+      const syncText = document.getElementById('syncText');
 
-    // ✅ LOAD SLOT DATA
-    async function loadSlots() {
       try {
-        const res = await fetch(`${API_URL}/slots/status`);
+        const res = await fetch(`http://localhost:5000/api/dashboard-stats?location=${encodeURIComponent(location)}`);
         const data = await res.json();
-        document.getElementById("total").innerText = data.totalSlots;
-        document.getElementById("free").innerText = data.freeSlots;
-        document.getElementById("occupied").innerText = data.occupiedSlots;
+
+        document.getElementById('availableSlots').innerText = data.available;
+        document.getElementById('occupiedSlots').innerText = data.occupied;
+        document.getElementById('prebookedSlots').innerText = data.prebooked;
+
+        renderSlotBoard(data.occupied, data.prebooked, 50);
+        syncText.innerText = 'LAST UPDATED: ' + new Date().toLocaleTimeString();
       } catch (err) {
-        console.error("Error fetching slot data:", err);
+        syncText.innerText = 'OFFLINE - SERVER ERROR';
+        renderSlotBoard(0, 0, 50);
       }
     }
 
-    // 🔥 Auto-refresh every 3 seconds
-    setInterval(loadSlots, 3000);
-    loadSlots(); // load immediately on page open
+    fetchStats();
+    setInterval(fetchStats, 5000);
   </script>
-
 </body>
 </html>

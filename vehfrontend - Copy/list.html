@@ -1,147 +1,64 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Vehicle List</title>
-
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial;
-      background: #f4f6f9;
-      text-align: center;
-    }
-
-    h2 {
-      background: #4facfe;
-      color: white;
-      padding: 15px;
-      margin: 0;
-    }
-
-    table {
-      margin: 20px auto;
-      border-collapse: collapse;
-      width: 90%;
-      background: white;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-    }
-
-    th, td {
-      padding: 10px;
-      border: 1px solid #ddd;
-    }
-
-    th {
-      background: #4facfe;
-      color: white;
-    }
-
-    tr:nth-child(even) {
-      background: #f2f2f2;
-    }
-
-    .back {
-      margin: 15px;
-      display: inline-block;
-      color: blue;
-      cursor: pointer;
-    }
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartPark | Vehicle Slots</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
-
 <body>
+  <div class="page-shell vehicle-list-wrap">
+    <h2 class="page-title">Vehicle Parking Slots</h2>
+    <p class="page-subtitle">Live list of parked vehicles and allocated slots</p>
 
-  <h2>📋 Vehicle Records</h2>
+    <div class="toolbar">
+      <button onclick="loadVehicles()">Refresh Vehicle Slots</button>
+      <a href="index.html" class="nav-btn" style="text-decoration:none;">Back to Hub</a>
+    </div>
 
-  <table>
-    <thead>
-      <tr>
-        <th>Vehicle No</th>
-        <th>Owner</th>
-        <th>Type</th>
-        <th>Slot</th>
-        <th>Entry Time</th>
-        <th>Exit Time</th>
-        <th>Fee</th>
-      </tr>
-    </thead>
+    <div class="panel">
+      <div class="vehicle-row header">
+        <div>Vehicle Number</div>
+        <div>Type</div>
+        <div>Location</div>
+        <div>Slot</div>
+      </div>
 
-    <tbody id="tableBody">
-      <!-- Data will come here -->
-    </tbody>
-  </table>
-
-  <span class="back" onclick="goBack()">⬅ Back to Dashboard</span>
+      <div id="list"></div>
+    </div>
+  </div>
 
   <script>
-    // 🔹 Dummy data (for now)
-    const dummyData = [
-      {
-        vehicleNumber: "AP1234",
-        ownerName: "Swetha",
-        vehicleType: "4W",
-        slotNumber: 1,
-        entryTime: "10:00 AM",
-        exitTime: "12:00 PM",
-        fee: 80
-      },
-      {
-        vehicleNumber: "AP5678",
-        ownerName: "Ravi",
-        vehicleType: "2W",
-        slotNumber: 2,
-        entryTime: "11:00 AM",
-        exitTime: "-",
-        fee: "-"
+    async function loadVehicles() {
+      const list = document.getElementById('list');
+      list.innerHTML = '';
+
+      try {
+        const res = await fetch('http://localhost:5000/api/vehicles');
+        const data = await res.json();
+
+        if (!Array.isArray(data) || data.length === 0) {
+          list.innerHTML = '<p style="margin:10px 0;">No parked vehicles found.</p>';
+          return;
+        }
+
+        data.forEach((v) => {
+          const row = document.createElement('div');
+          row.className = 'vehicle-row item';
+          row.innerHTML = `
+            <div><strong>${v.vehicleNumber || '-'}</strong></div>
+            <div>${v.vehicleType || '-'}</div>
+            <div>${v.location || '-'}</div>
+            <div>${v.slot || '-'}</div>
+          `;
+          list.appendChild(row);
+        });
+      } catch (err) {
+        list.innerHTML = '<p style="color:#b92f41; margin:10px 0;">Unable to fetch vehicles. Check backend connection.</p>';
       }
-    ];
-
-    const table = document.getElementById("tableBody");
-
-    dummyData.forEach(v => {
-      const row = `
-        <tr>
-          <td>${v.vehicleNumber}</td>
-          <td>${v.ownerName}</td>
-          <td>${v.vehicleType}</td>
-          <td>${v.slotNumber}</td>
-          <td>${v.entryTime}</td>
-          <td>${v.exitTime}</td>
-          <td>${v.fee}</td>
-        </tr>
-      `;
-      table.innerHTML += row;
-    });
-
-    function goBack() {
-      window.location.href = "dashboard.html";
     }
 
-    // 🔗 Later connect backend:
-    /*
-    async function loadData() {
-      const res = await fetch("http://localhost:5000/api/");
-      const data = await res.json();
-
-      data.forEach(v => {
-        const row = `
-          <tr>
-            <td>${v.vehicleNumber}</td>
-            <td>${v.ownerName}</td>
-            <td>${v.vehicleType}</td>
-            <td>${v.slotNumber}</td>
-            <td>${new Date(v.entryTime).toLocaleString()}</td>
-            <td>${v.exitTime ? new Date(v.exitTime).toLocaleString() : "-"}</td>
-            <td>${v.fee}</td>
-          </tr>
-        `;
-        table.innerHTML += row;
-      });
-    }
-
-    loadData();
-    */
+    loadVehicles();
   </script>
-
 </body>
 </html>

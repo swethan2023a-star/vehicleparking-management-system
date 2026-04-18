@@ -2,108 +2,68 @@
 <html>
 <head>
   <title>Smart Parking Login</title>
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: linear-gradient(135deg, #4facfe, #00f2fe);
-      height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .login-container {
-      background: white;
-      padding: 40px;
-      width: 320px;
-      border-radius: 15px;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
-      text-align: center;
-    }
-
-    h2 {
-      margin-bottom: 20px;
-      color: #333;
-    }
-
-    input {
-      width: 90%;
-      padding: 10px;
-      margin: 10px 0;
-      border: 1px solid #ccc;
-      border-radius: 8px;
-      outline: none;
-      font-size: 14px;
-    }
-
-    input:focus {
-      border-color: #4facfe;
-    }
-
-    button {
-      width: 95%;
-      padding: 10px;
-      background: #4facfe;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      font-size: 16px;
-      cursor: pointer;
-      margin-top: 10px;
-    }
-
-    button:hover {
-      background: #007bff;
-    }
-
-    #error {
-      color: red;
-      margin-top: 10px;
-      font-size: 14px;
-    }
-
-    .footer {
-      margin-top: 15px;
-      font-size: 12px;
-      color: #777;
-    }
-  </style>
+  <link rel="stylesheet" href="styles.css">
 </head>
+<body class="garage-bg auth-page">
+  <div class="garage-lights" aria-hidden="true"></div>
 
-<body>
+  <div class="auth-layout">
+    <figure class="auth-photo">
+      <img src="https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=80" alt="Cars parked in a smart basement parking area">
+      <figcaption>Secure Access for SmartPark Operators</figcaption>
+    </figure>
 
-  <div class="login-container">
-    <h2>🚗 Smart Parking</h2>
-
-    <input type="text" id="username" placeholder="Enter Username">
-    <input type="password" id="password" placeholder="Enter Password">
-
-    <button onclick="login()">Login</button>
-
-    <p id="error"></p>
-
-    <div class="footer">
-      Parking Management System
+    <div class="login-container auth-card">
+      <p class="eyebrow">SmartPark Access</p>
+      <h2>Smart Parking</h2>
+      <p class="auth-subtitle">Admin portal login</p>
+      <input type="text" id="username" placeholder="Enter Username">
+      <input type="password" id="password" placeholder="Enter Password">
+      <button onclick="login()">Login</button>
+      <p id="error" class="form-msg"></p>
+      <div class="footer">Parking Management System v1.0</div>
     </div>
   </div>
-
   <script>
-    function login() {
-      const user = document.getElementById("username").value;
-      const pass = document.getElementById("password").value;
-
-      if (user.trim() !== "" && pass.trim() !== "") {
-        // Save username
-        localStorage.setItem("user", user);
-
-        // Redirect
-        window.location.href = "dashboard.html";
-      } else {
-        document.getElementById("error").innerText = "Please fill all fields!";
+    async function login() {
+      const user = document.getElementById('username').value.trim();
+      const pass = document.getElementById('password').value.trim();
+      const errorMsg = document.getElementById('error');
+      if (!user || !pass) {
+        errorMsg.style.color = 'red';
+        errorMsg.innerText = 'Please fill all fields.';
+        return;
+      }
+      errorMsg.style.color = '#333';
+      errorMsg.innerText = 'Checking credentials...';
+      try {
+        const response = await fetch('http://localhost:5000/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: user, password: pass })
+        });
+        const data = await response.json();
+        if (response.ok) {
+          localStorage.setItem('user', user);
+          localStorage.setItem('isLoggedIn', 'true');
+          errorMsg.style.color = 'green';
+          errorMsg.innerText = 'Login successful. Redirecting...';
+          setTimeout(() => { window.location.href = 'index.html'; }, 1000);
+        } else {
+          errorMsg.style.color = 'red';
+          errorMsg.innerText = data.message || 'Invalid credentials.';
+        }
+      } catch (err) {
+        errorMsg.style.color = 'red';
+        errorMsg.innerText = 'Server unavailable. Start backend and try again.';
       }
     }
-  </script>
 
+    document.addEventListener('keypress', function (e) {
+      if (e.key === 'Enter') {
+        login();
+      }
+    });
+  </script>
 </body>
 </html>

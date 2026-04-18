@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartPark | Reports</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="garage-bg reports-page">
+  <div class="garage-lights" aria-hidden="true"></div>
+
+  <div class="page-shell">
+    <h1 class="page-title">Parking Reports and Analytics</h1>
+    <p class="page-subtitle">Track occupancy, exits, and revenue with evaluator-ready reporting</p>
+
+    <div class="panel report-panel">
+      <div class="report-hero">
+        <img src="https://images.unsplash.com/photo-1590674899484-d5640e854abe?auto=format&fit=crop&w=1400&q=80" alt="Parking lanes and parked cars in a modern lot">
+        <div class="report-hero-text">
+          <h2>Operational Intelligence</h2>
+          <p>Visual reports for occupancy, payments, and peak traffic patterns.</p>
+        </div>
+      </div>
+
+      <div class="toolbar report-toolbar" style="justify-content:flex-start;">
+        <label for="location">Location</label>
+        <select id="location">
+          <option value="">All Locations</option>
+          <option value="Vellore">Vellore</option>
+          <option value="Bangalore - MG Road">Bangalore - MG Road</option>
+          <option value="Chennai - OMR">Chennai - OMR</option>
+          <option value="Kuppam - Main Gate">Kuppam - Main Gate</option>
+        </select>
+
+        <label for="dateFrom">From</label>
+        <input type="date" id="dateFrom">
+
+        <label for="dateTo">To</label>
+        <input type="date" id="dateTo">
+
+        <button onclick="loadReport()">Load Report</button>
+        <button onclick="downloadCsv()">Export CSV</button>
+        <a href="index.html" class="nav-btn" style="text-decoration:none;">Back to Hub</a>
+      </div>
+
+      <div class="stats-container" style="margin-top:16px;">
+        <div class="card available-card metric-card"><h3>Total Entries</h3><div class="number" id="entries">0</div></div>
+        <div class="card occupied-card metric-card"><h3>Total Exits</h3><div class="number" id="exits">0</div></div>
+        <div class="card prebooked-card metric-card"><h3>Revenue (Rs)</h3><div class="number" id="revenue">0</div></div>
+      </div>
+
+      <div class="stats-container" style="margin-top:16px;">
+        <div class="card metric-card"><h3>Currently Parked</h3><div class="number" id="parked">0</div></div>
+        <div class="card metric-card"><h3>Pre-booked</h3><div class="number" id="prebooked">0</div></div>
+        <div class="card metric-card"><h3>Peak Hour</h3><div class="number" id="peak" style="font-size:1.1rem;">--</div></div>
+      </div>
+
+      <h3 class="report-section-title">Vehicle Type Split</h3>
+      <div id="typeBreakdown" class="vehicle-list-wrap"></div>
+
+      <div class="report-gallery">
+        <img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=80" alt="Vehicle close-up in parking structure">
+        <img src="https://images.unsplash.com/photo-1549399542-7e82138bc118?auto=format&fit=crop&w=900&q=80" alt="Parking slot view with multiple cars">
+      </div>
+
+      <h3 class="report-section-title">Hourly Entry Distribution</h3>
+      <div id="hourlyBars" class="slot-grid hourly-grid"></div>
+
+      <p id="status" class="report-status"></p>
+    </div>
+  </div>
+
+  <script>
+    function todayIso() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function queryParams() {
+      const location = document.getElementById('location').value;
+      const dateFrom = document.getElementById('dateFrom').value;
+      const dateTo = document.getElementById('dateTo').value;
+      const params = new URLSearchParams();
+      if (location) params.set('location', location);
+      if (dateFrom) params.set('dateFrom', dateFrom);
+      if (dateTo) params.set('dateTo', dateTo);
+      return params.toString();
+    }
+
+    function renderTypeBreakdown(items) {
+      const wrap = document.getElementById('typeBreakdown');
+      wrap.innerHTML = '';
+      if (!items || !items.length) {
+        wrap.innerHTML = '<p>No entry data for selected range.</p>';
+        return;
+      }
+      items.forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'vehicle-row item';
+        row.innerHTML = `<div><strong>${item.type}</strong></div><div>${item.count} vehicles</div><div></div><div></div>`;
+        wrap.appendChild(row);
+      });
+    }
+
+    function renderHourlyDistribution(hourly) {
+      const container = document.getElementById('hourlyBars');
+      container.innerHTML = '';
+      if (!hourly || !hourly.length) {
+        container.innerHTML = '<p>No hourly data.</p>';
+        return;
+      }
+      const max = Math.max(...hourly.map((h) => h.count), 1);
+      hourly.forEach((item) => {
+        const cell = document.createElement('div');
+        cell.className = 'slot-cell free';
+        const percent = Math.round((item.count / max) * 100);
+        cell.style.opacity = (0.45 + percent / 100).toFixed(2);
+        cell.innerHTML = `${String(item.hour).padStart(2, '0')}:00<small>${item.count} entries</small>`;
+        container.appendChild(cell);
+      });
+    }
+
+    async function loadReport() {
+      const status = document.getElementById('status');
+      status.innerText = 'Loading report...';
+      try {
+        const res = await fetch(`http://localhost:5000/api/reports/summary?${queryParams()}`);
+        const data = await res.json();
+        if (!res.ok) {
+          status.innerText = data.message || 'Failed to load report.';
+          return;
+        }
+
+        document.getElementById('entries').innerText = data.metrics.totalEntries;
+        document.getElementById('exits').innerText = data.metrics.totalExits;
+        document.getElementById('revenue').innerText = data.metrics.totalRevenue;
+        document.getElementById('parked').innerText = data.metrics.currentlyParked;
+        document.getElementById('prebooked').innerText = data.metrics.prebooked;
+        document.getElementById('peak').innerText = `${data.metrics.peakHour} (${data.metrics.peakCount})`;
+
+        renderTypeBreakdown(data.typeBreakdown);
+        renderHourlyDistribution(data.hourlyDistribution);
+        status.innerText = `Showing report for ${data.location} from ${new Date(data.range.start).toLocaleDateString()} to ${new Date(data.range.end).toLocaleDateString()}`;
+      } catch (err) {
+        status.innerText = 'Server error while loading report.';
+      }
+    }
+
+    function downloadCsv() {
+      const url = `http://localhost:5000/api/reports/export.csv?${queryParams()}`;
+      window.open(url, '_blank');
+    }
+
+    document.getElementById('dateFrom').value = todayIso();
+    document.getElementById('dateTo').value = todayIso();
+    loadReport();
+  </script>
+</body>
+</html>

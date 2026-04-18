@@ -1,119 +1,100 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Vehicle Entry</title>
-
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial;
-      background: linear-gradient(135deg, #74ebd5, #acb6e5);
-      height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .box {
-      background: white;
-      padding: 30px;
-      width: 300px;
-      border-radius: 15px;
-      box-shadow: 0 6px 15px rgba(0,0,0,0.2);
-      text-align: center;
-    }
-
-    h2 {
-      margin-bottom: 20px;
-    }
-
-    input, select {
-      width: 90%;
-      padding: 10px;
-      margin: 10px 0;
-      border-radius: 8px;
-      border: 1px solid #ccc;
-    }
-
-    button {
-      width: 95%;
-      padding: 10px;
-      margin-top: 10px;
-      background: #00b894;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-
-    button:hover {
-      background: #019875;
-    }
-
-    .back {
-      margin-top: 10px;
-      display: block;
-      color: blue;
-      cursor: pointer;
-    }
-
-    #msg {
-      margin-top: 10px;
-      color: green;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parking Entry | SmartPark</title>
+    <link rel="stylesheet" href="styles.css">
 </head>
+<body class="garage-bg operational-page">
+    <div class="garage-lights" aria-hidden="true"></div>
 
-<body>
+    <div class="ops-layout">
+        <figure class="ops-photo">
+            <img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1400&q=80" alt="Vehicle entering smart parking">
+            <figcaption>Gate Entry Control</figcaption>
+        </figure>
 
-  <div class="box">
-    <h2>🚗 Vehicle Entry</h2>
+        <div class="container ops-card">
+            <h2>Parking Entry</h2>
+            <p class="ops-subtitle">Register vehicle arrivals with slot assignment in real-time</p>
 
-    <input type="text" id="num" placeholder="Vehicle Number">
-    <input type="text" id="name" placeholder="Owner Name">
+            <div class="input-group">
+                <label>Vehicle Number</label>
+                <input type="text" id="vNum" placeholder="e.g. TN01AB1234">
+            </div>
 
-    <select id="type">
-      <option value="2W">2 Wheeler</option>
-      <option value="4W">4 Wheeler</option>
-    </select>
+            <div class="input-group">
+                <label>Location</label>
+                <select id="loc">
+                    <option value="Vellore">Vellore</option>
+                    <option value="Bangalore - MG Road">Bangalore - MG Road</option>
+                    <option value="Chennai - OMR">Chennai - OMR</option>
+                </select>
+            </div>
 
-    <button onclick="addVehicle()">Park Vehicle</button>
+            <div class="input-group">
+                <label>Owner Name</label>
+                <input type="text" id="owner" placeholder="Full Name">
+            </div>
 
-    <p id="msg"></p>
+            <div class="input-group">
+                <label>Vehicle Type</label>
+                <select id="vType">
+                    <option value="Car (4 Wheeler)">Car (4 Wheeler)</option>
+                    <option value="Bike (2 Wheeler)">Bike (2 Wheeler)</option>
+                </select>
+            </div>
 
-    <span class="back" onclick="goBack()">⬅ Back to Dashboard</span>
-  </div>
+            <button class="ops-action-btn" onclick="parkVehicle()">Park Vehicle</button>
+            <div id="msg" class="ops-msg"></div>
+            <a href="index.html" class="footer-link">Back to Hub</a>
+        </div>
+    </div>
 
-  <script>
-    async function addVehicle() {
-      const data = {
-        vehicleNumber: document.getElementById("num").value,
-        ownerName: document.getElementById("name").value,
-        vehicleType: document.getElementById("type").value
-      };
+    <script>
+        async function parkVehicle() {
+            const msgElement = document.getElementById("msg");
+            msgElement.style.color = "#3498db";
+            msgElement.innerText = "Processing Entry...";
 
-      // 🔹 For now (dummy response)
-      document.getElementById("msg").innerText = "Vehicle Added Successfully!";
+            const data = {
+                vehicleNumber: document.getElementById('vNum').value.trim().toUpperCase(),
+                ownerName: document.getElementById('owner').value.trim(),
+                owner: document.getElementById('owner').value.trim(),
+                location: document.getElementById('loc').value,
+                vehicleType: document.getElementById('vType').value
+            };
 
-      // 🔗 Later connect backend:
-      /*
-      const res = await fetch("http://localhost:5000/api/entry", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(data)
-      });
+            if (!data.vehicleNumber || !data.ownerName) {
+                msgElement.style.color = "#e74c3c";
+                msgElement.innerText = "Please fill all fields.";
+                return;
+            }
 
-      const result = await res.json();
-      document.getElementById("msg").innerText = result.message;
-      */
-    }
+            try {
+                const response = await fetch('http://localhost:5000/api/entry', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
 
-    function goBack() {
-      window.location.href = "dashboard.html";
-    }
-  </script>
+                const result = await response.json();
 
+                if (response.ok) {
+                    msgElement.style.color = "#2ecc71";
+                    msgElement.innerText = `Success: ${result.message}\nSlot: ${result.slot}`;
+                    document.getElementById('vNum').value = "";
+                    document.getElementById('owner').value = "";
+                } else {
+                    msgElement.style.color = "#e74c3c";
+                    msgElement.innerText = "Error: " + (result.details || result.message);
+                }
+            } catch (err) {
+                msgElement.style.color = "#e74c3c";
+                msgElement.innerText = "Server offline: is backend running?";
+            }
+        }
+    </script>
 </body>
 </html>

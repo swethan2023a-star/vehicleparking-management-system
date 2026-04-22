@@ -1,0 +1,4 @@
+node_modules/
+rfidbackend/node_modules/
+rfidbackend/.env
+rfidbackend/*.log

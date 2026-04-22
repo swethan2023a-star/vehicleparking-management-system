@@ -102,7 +102,7 @@
             }
 
             try {
-                const response = await fetch('http://localhost:5000/api/exit', {
+                const response = await fetch('/api/exit', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ vehicleNumber })
@@ -149,7 +149,7 @@
             if (method === 'CASH') paymentRef = document.getElementById('cashRef').value.trim();
 
             try {
-                const response = await fetch('http://localhost:5000/api/payment/confirm', {
+                const response = await fetch('/api/payment/confirm', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ exitSessionId: currentSessionId, method, paymentRef })
@@ -184,7 +184,7 @@
                 return;
             }
             try {
-                const response = await fetch(`http://localhost:5000/api/payment/status/${encodeURIComponent(currentSessionId)}`);
+                const response = await fetch(`/api/payment/status/${encodeURIComponent(currentSessionId)}`);
                 const data = await response.json();
                 if (!response.ok) {
                     errorElement.innerText = data.message || 'Status unavailable.';
@@ -200,7 +200,7 @@
             const errorElement = document.getElementById('error-msg');
             errorElement.innerText = '';
             if (!currentReceiptUrl && currentSessionId) {
-                currentReceiptUrl = `http://localhost:5000/api/payment/receipt/${encodeURIComponent(currentSessionId)}/download`;
+                currentReceiptUrl = `/api/payment/receipt/${encodeURIComponent(currentSessionId)}/download`;
             }
             if (!currentReceiptUrl) {
                 errorElement.innerText = 'Receipt not available yet. Confirm payment first.';

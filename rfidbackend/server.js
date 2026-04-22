@@ -5,16 +5,20 @@ const cors = require('cors');
 const twilio = require('twilio');
 const crypto = require('crypto');
 const QRCode = require('qrcode');
+const path = require('path');
 
 // --- 1. IMPORT MODELS ---
 const Vehicle = require('./models/Vehicle');
 const User = require('./models/user');
 
 const app = express();
+const PORT = Number(process.env.PORT) || 5000;
+const FRONTEND_DIR = path.resolve(__dirname, '../vehfrontend - Copy');
 
 // --- 2. MIDDLEWARE ---
 app.use(cors());
 app.use(express.json());
+app.use(express.static(FRONTEND_DIR));
 
 // Initialize Twilio
 function isValidTwilioConfig() {
@@ -378,7 +382,7 @@ app.post('/api/payment/confirm', async (req, res) => {
             message: "Payment confirmed. Exit completed.",
             paymentStatus: vehicle.paymentStatus,
             receipt,
-            receiptDownloadUrl: `http://localhost:${PORT}/api/payment/receipt/${vehicle.exitSessionId}/download`
+            receiptDownloadUrl: `/api/payment/receipt/${vehicle.exitSessionId}/download`
         });
     } catch (err) {
         res.status(500).json({ message: "Payment confirmation error", error: err.message });
@@ -613,8 +617,11 @@ app.get('/api/clear-db', async (req, res) => {
     res.send("Database Cleared Successfully!");
 });
 
+app.get('/', (req, res) => {
+    res.sendFile(path.join(FRONTEND_DIR, 'index.html'));
+});
+
 // --- 5. CONNECTION ---
-const PORT = 5000;
 mongoose.connect(process.env.MONGO_URI || "mongodb://localhost:27017/parkingDB")
     .then(() => {
         console.log("✅ Database Connected");

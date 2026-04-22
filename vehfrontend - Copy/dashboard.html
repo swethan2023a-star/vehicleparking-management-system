@@ -94,7 +94,7 @@
       const syncText = document.getElementById('syncText');
 
       try {
-        const res = await fetch(`http://localhost:5000/api/dashboard-stats?location=${encodeURIComponent(location)}`);
+        const res = await fetch(`/api/dashboard-stats?location=${encodeURIComponent(location)}`);
         const data = await res.json();
 
         document.getElementById('availableSlots').innerText = data.available;

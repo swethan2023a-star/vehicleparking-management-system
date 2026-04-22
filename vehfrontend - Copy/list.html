@@ -34,7 +34,7 @@
       list.innerHTML = '';
 
       try {
-        const res = await fetch('http://localhost:5000/api/vehicles');
+        const res = await fetch('/api/vehicles');
         const data = await res.json();
 
         if (!Array.isArray(data) || data.length === 0) {

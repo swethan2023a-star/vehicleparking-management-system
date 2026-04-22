@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: smartpark-app
+    env: node
+    plan: free
+    buildCommand: npm install --prefix rfidbackend
+    startCommand: npm start --prefix rfidbackend
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: UPI_ID
+        value: smartpark@upi
+      - key: TWILIO_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_PHONE
+        sync: false
